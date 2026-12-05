@@ -1,0 +1,13 @@
+name: wasm
+services:
+  wasm:
+    container_name: wasm
+    image: emscripten/emsdk:7.0.0
+    working_dir: /workshop
+    volumes:
+      - .:/workshop
+    ports:
+      - "8000:8000"
+    # Linux: create files as your user, not as root (harmless on macOS/Windows)
+    user: "${UID:-1000}:${GID:-1000}"
+    command: python3 -m http.server 8000

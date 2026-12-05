@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hello World Example</title>
+  <style>
+    body   { font-family: system-ui, sans-serif; max-width: 480px; margin: 3rem auto; padding: 0 16px; }
+    h1     { min-height: 1.2em; letter-spacing: 0.05em; }
+    input  { width: 7rem; font-size: 1.4rem; padding: 0.3rem; }
+    select { font-size: 1.4rem; padding: 0.3rem; }
+    button { height: 3rem; padding: 0 1.5rem; font-size: 1.2rem; cursor: pointer; }
+    .row   { display: flex; gap: 0.5rem; align-items: center; margin: 1rem 0; flex-wrap: wrap; }
+    #result { font-size: 2rem; font-weight: bold; }
+  </style>
+</head>
+<body>
+<!-- here i want to print the tile from C-->
+  <h1 id="title"></h1>
+
+  <div class="row">
+    <input id="a" type="number" value="6">
+    <h2> + </h2>
+    <input id="b" type="number" value="3">
+  </div>
+
+<!-- this button should call the C function with the two numbers and the chosen operator -->
+  <div class="row">
+    <button id="add">ADD</button>
+  </div>
+
+<!-- here i want to show the result of calcuation-->
+  <p>= <span id="result"></span></p>
+</body>
+</html>
