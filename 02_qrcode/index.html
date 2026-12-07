@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QR code generator</title>
+  <style>
+    body   { font-family: system-ui, sans-serif; max-width: 480px; margin: 3rem auto; padding: 0 16px; }
+    input  { width: 100%; box-sizing: border-box; font-size: 1.2rem; padding: 0.4rem; }
+    canvas { display: block; margin: 1rem 0; background: white; border: 1px solid #ccc; }
+    #info  { font-family: monospace; }
+  </style>
+</head>
+<body>
+  <h1>QR code generator</h1>
+
+  <input id="text" type="text" value="https://webassembly.org">
+  <button id="generate-button">Generate</button>
+  <canvas id="canvas" width="400" height="400"></canvas>
+  <p id="info"></p>
+
+<script>
+    var canvas = document.getElementById('canvas');
+    var ctx = canvas.getContext('2d');
+
+    // Paints the whole canvas white. Call it before you draw a new QR code.
+    function clearCanvas() {
+        ctx.fillStyle = 'white';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    // HELPER FUNCTIONS
+    // Draws ONE cell (black square) of a QR code.
+    //   x, y - which square: column x, row y (from 0 to size - 1)
+    //   size - how many squares the QR code has in one row or column (QR code is always square)
+    function drawSquare(x, y, size) {
+        const cell = Math.floor(canvas.width / (size + 8));   // + 8: white border, 4 squares on each side
+        const offset = (canvas.width - cell * size) / 2;      // to have it in the middle
+        ctx.fillStyle = 'black';
+        ctx.fillRect(offset + x * cell, offset + y * cell, cell, cell);
+    }
+    // Shows a text under the QR code.
+    function showInfo(text) {
+        document.getElementById('info').textContent = text;
+    }
+
+    // WASM PART
+    var Module = {
+        onRuntimeInitialized() {
+            var input = document.getElementById('text');
+            var generateButton = document.getElementById('generate-button')
+            // =================
+            // YOUR CODE
+            // =================
+            // here do a cwrap of functions u need from C code
+            
+
+
+
+            // GOAL: write the function that will generate qr from input
+            // 1. Generate qr code using cwraped make_qr from WASM - returns a size - save it as variable
+            // 2. Get its location in memory (use getter from WASM) - retu rns number (pointer to the WASM memory) - save it in variable
+            // 3. Iterate through that memory to find the 1ns (black cells) and their x, y coordinates.
+            // 4. Use helper function drawCell(x, y, size) to draw it on canvas
+            // Hint: ptr + y * size - iterates rows, ptr + x gives the offset of cell in a row
+            // Hint nr2: clear canvas before drawing - use helper function clearCanvas()
+
+
+            
+            
+            // Uncomment  the button onclick and assign your function from above
+            // generateButton.onclick = your function;
+
+
+        }
+    }
+</script>
+<!-- ATTACH THE GLUE JS SCRIPT FROM EMSCRIPEN -->
+
+</body>
+</html>
