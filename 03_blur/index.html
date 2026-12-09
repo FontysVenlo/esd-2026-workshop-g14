@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blur: JS vs WASM</title>
+  <style>
+    body   { font-family: system-ui, sans-serif; max-width: 680px; margin: 3rem auto; padding: 0 16px; }
+    .row   { display: flex; gap: 0.5rem; align-items: center; margin: 1rem 0; flex-wrap: wrap; }
+    button { height: 2.5rem; padding: 0 1.2rem; font-size: 1.1rem; cursor: pointer; }
+    #mode  { font-size: 1.4rem; font-weight: bold; }
+    canvas { display: block; background: black; }
+    #info  { font-family: monospace; font-size: 1.4rem; }
+  </style>
+</head>
+<body>
+  <h1>Blur: JS vs WASM</h1>
+
+  <div class="row">
+    <button id="switch-button">SWITCH</button> now: <span id="mode">JS</span>
+  </div>
+  <div class="row">
+    radius <input id="radius" type="range" min="1" max="10" value="3"> <span id="radius-value">3</span>
+  </div>
+
+  <video id="video" autoplay playsinline hidden></video>
+  <canvas id="canvas" width="640" height="480"></canvas>
+  <p id="info"></p>
+
+<script>
+    // =================
+    // GIVEN - you don't have to change anything here
+    // =================
+    var video = document.getElementById('video');
+    var canvas = document.getElementById('canvas');
+    var ctx = canvas.getContext('2d', { willReadFrequently: true });
+    var radius = document.getElementById('radius');
+
+    // the slider: shows the radius next to it
+    radius.oninput = function () { document.getElementById('radius-value').textContent = radius.value; };
+
+    // which blur runs on every frame: 'JS' or 'WASM'
+    // the SWITCH button flips it, and the label next to it shows the current one
+    var mode = 'JS';
+    document.getElementById('switch-button').onclick = function () {
+        mode = (mode === 'JS') ? 'WASM' : 'JS';
+        document.getElementById('mode').textContent = mode;
+    };
+
+    // shows a text under the picture (the time per frame and FPS)
+    function showInfo(text) {
+        document.getElementById('info').textContent = text;
+    }
+
+    // THE BLUR IN JS - already done. The same blur in C is in blur.c - compare them!
+    // box blur: every pixel = average of the square (2r+1) x (2r+1) around it
+    //   src - the camera frame, dst - where the result goes
+    //         both are arrays of bytes: 4 bytes per pixel (R G B A), row by row
+    //   width, height - size of the picture in pixels
+    //   r - blur radius (from the slider)
+    function blurJS(src, dst, width, height, r) {
+        for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+                let sr = 0, sg = 0, sb = 0, n = 0;
+                for (let dy = -r; dy <= r; dy++) {
+                    for (let dx = -r; dx <= r; dx++) {
+                        const xx = x + dx, yy = y + dy;
+                        if (xx < 0 || yy < 0 || xx >= width || yy >= height) continue;   // outside the picture
+                        const i = (yy * width + xx) * 4;
+                        sr += src[i]; sg += src[i + 1]; sb += src[i + 2]; n++;
+                    }
+                }
+                const o = (y * width + x) * 4;
+                dst[o] = sr / n; dst[o + 1] = sg / n; dst[o + 2] = sb / n; dst[o + 3] = 255;
+            }
+        }
+    }
+
+    // EVERY FRAME: camera -> canvas -> blur -> canvas
+    // measures how long the blur took, and the FPS (how many frames per second we show)
+    var lastFrame = performance.now();
+    function frame() {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        var input = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        var output = ctx.createImageData(canvas.width, canvas.height);
+        var r = Number(radius.value);
+
+        // src - the pixels of the camera frame: array of bytes, 4 per pixel (R G B A), row by row
+        //       THIS is the buffer we want to pass to the C blur
+        // dst - empty array of the same size - the blurred result goes here
+        var src = input.data;
+        var dst = output.data;
+
+        // WHICH BLUR: depends on the SWITCH button
+        // (WASM shows a black screen until you finish blurWASM below and attach the glue)
+        var start = performance.now();
+        if (mode === 'JS') blurJS(src, dst, canvas.width, canvas.height, r);
+        else blurWASM(src, dst, canvas.width, canvas.height, r);
+        var time = performance.now() - start;
+
+        // FPS = 1000 ms / time from the previous frame to this one
+        var now = performance.now();
+        var fps = 1000 / (now - lastFrame);
+        lastFrame = now;
+
+        ctx.putImageData(output, 0, 0);
+        showInfo('blur: ' + time.toFixed(1) + ' ms / frame  |  ' + fps.toFixed(0) + ' FPS');
+        requestAnimationFrame(frame);
+    }
+
+    // start the camera, then start the loop
+    navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } })
+        .then(function (stream) { video.srcObject = stream; video.onplaying = frame; })
+        .catch(function (err) { showInfo('No camera: ' + err.message); });
+
+
+    // =================
+    // WASM PART - YOUR CODE
+    // =================
+
+    // definitions of the cwraped functions - assign the cwrap in Module - onRuntimeInitialized()
+    var blurC, getSrc, getDst;
+    var Module = {
+        onRuntimeInitialized() {
+            // YOUR CODE: cwrap the 3 C functions from blur.c into the variables above
+            // so blurC = Module.cwrap(...)
+            //   blur(width, height, r) - returns nothing (null)
+            //   get_src(), get_dst()   - return a pointer (just a number)
+
+        }
+    }
+
+    // THE BLUR IN WASM - same arguments as blurJS: src = camera frame, dst = where the result goes
+    function blurWASM(src, dst, width, height, r) {
+        if (!blurC || !getSrc || !getDst) return;
+
+        // YOUR CODE
+        // GOAL: C can't see JS arrays - only its own wasm memory. So:
+        // 1. Define variable of how much bytes we do have in the buffer, its just width * height * 4 (4 bytes of 1 pixel - RGBA)
+
+        // 2. Copy src into src_buff in wasm memory - Module.HEAPU8.set(array, ptr) copies an array to ptr
+
+        // 2. Call your wasm_blur - it reads src_buff and writes dst_buff
+
+        // 3. Copy dst_buff back into dst - Module.HEAPU8.subarray(ptr, ptr + bytes) gives a piece of
+        //    the wasm memory, and dst.set(piece) copies it into dst
+
+    }
+</script>
+<!-- YOUR CODE: ATTACH THE GLUE JS SCRIPT FROM EMSCRIPTEN -->
+
+</body>
+</html>
