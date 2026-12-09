@@ -32,7 +32,7 @@
     // Draws ONE cell (black square) of a QR code.
     //   x, y - which square: column x, row y (from 0 to size - 1)
     //   size - how many squares the QR code has in one row or column (QR code is always square)
-    function drawSquare(x, y, size) {
+    function drawCell(x, y, size) {
         const cell = Math.floor(canvas.width / (size + 8));   // + 8: white border, 4 squares on each side
         const offset = (canvas.width - cell * size) / 2;      // to have it in the middle
         ctx.fillStyle = 'black';
@@ -61,7 +61,7 @@
             // 2. Get its location in memory (use getter from WASM) - retu rns number (pointer to the WASM memory) - save it in variable
             // 3. Iterate through that memory to find the 1ns (black cells) and their x, y coordinates.
             // 4. Use helper function drawCell(x, y, size) to draw it on canvas
-            // Hint: ptr + y * size - iterates rows, ptr + x gives the offset of cell in a row
+            // Hint: ptr + y * size - iterates rows, row_ptr + x gives the offset of cell in a row
             // Hint nr2: clear canvas before drawing - use helper function clearCanvas()
 
 
@@ -69,8 +69,6 @@
             
             // Uncomment  the button onclick and assign your function from above
             // generateButton.onclick = your function;
-
-
         }
     }
 </script>

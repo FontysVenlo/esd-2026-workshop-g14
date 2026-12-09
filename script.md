@@ -109,6 +109,59 @@ and let them run in the browser.
 - Figma, Adobe programs in web, Google Earth, AutoCAD web, Games in browser..
 
 ### Interiors
-One big
 
+**Data types**
+- What can cross between JS and WASM?
+> Only numbers - the 4 wasm types: i32, i64 (integers), f32, f64 (floats).
+- So how do I pass a string, an array, a struct?
+> You don't - directly. You put the bytes into the wasm memory and pass a **pointer** (just an i32).
+- And a pointer is?
+> Just a number - the index of a byte in the wasm memory.
+- Who does this copying for strings?
+> The Emscripten glue (`ccall`/`cwrap` with `'string'`) - copies the string into memory, passes the
+> pointer. On return it reads the bytes from the pointer until `\0`.
 
+**Memory**
+- What is the wasm memory?
+> One continuous block of bytes - a linear byte array. Everything from C lives there: stack, globals,
+> static arrays, strings, malloc.
+- Who can access it?
+> WASM - its own memory, nothing else (sandbox: can't touch JS or browser memory).
+> JS - can read and write the whole wasm memory. In Emscripten it's `Module.HEAPU8` (bytes),
+> `HEAP32`, `HEAPF64`... - the same memory, different views.
+- Is it a copy?
+> No - JS looks at the same bytes C wrote. So big data (images, QR codes) doesn't need to cross the
+> bridge - only the pointer does.
+- Why is it called HEAP?
+> Old Emscripten name for the whole memory - not only the C heap.
+
+**Exports / imports**
+- Exports?
+> What WASM gives to the outside - functions JS can call (`_add`, `_make_qr`), and the memory itself.
+> In Emscripten: `EXPORTED_FUNCTIONS` - only listed functions are visible, the rest is removed or hidden.
+- Imports?
+> What WASM needs from the outside - JS functions it can call. WASM can't print, read time, touch DOM
+> by itself, so it imports it from JS.
+> Example: `printf` in C -> calls an imported JS function from the glue -> `console.log`.
+- What if the import is missing?
+> The module doesn't start at all (`LinkError`) - every import must be provided when loading.
+- Who wires this all together?
+> The glue (`hello.js`) - loads the `.wasm`, gives it the imports, takes the exports, puts them into
+> `Module`.
+
+**Security**
+- Is it safe to run some random compiled code from a website?
+> Yes - as safe as JS. WASM runs in the same browser sandbox, with the same rules (same-origin, permissions).
+- Can it read my files or call the OS?
+> No - wasm has **no system calls** at all. It can only call the **imports** JS gave it. No import = no way to do it.
+- Can it read memory outside its own?
+> No - every memory access is checked to be inside its own linear memory. Outside = the program
+> stops (trap). It can't see JS memory, browser memory or other tabs.
+- Can it jump into some random code (like exploits in native programs)?
+> No - the code is **validated** when loaded: types are checked, jumps go only to valid places,
+> function calls are type checked. The return addresses (call stack) are not even in the linear
+> memory - so a buffer overflow can't overwrite them.
+- So it's 100% safe?
+> No: bugs inside the wasm memory are still possible - a buffer overflow in C can still break
+> its **own** data. But it stays inside the sandbox. And it can do everything JS can do
+> (e.g. crypto mining) - so not safer than JS, but not more dangerous either.

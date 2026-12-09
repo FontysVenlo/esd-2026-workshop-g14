@@ -2,7 +2,7 @@
 native: qr.c qrcodegen.c
 	gcc qr.c qrcodegen.c -o qr
 
-# 2. for the browser: the same files, export only our 3 functions
+# 2. for the browser: the same files, export only our 2 functions
 compile: qr.c qrcodegen.c
 	emcc qr.c qrcodegen.c -o qr.js \
 		-sEXPORTED_FUNCTIONS=_make_qr,_get_qr \
