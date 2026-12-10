@@ -16,3 +16,4 @@ GitHub link: https://github.com/FontysVenlo/esd-2026-workshop-g14
 ## Table of Contents
 1. [Hello World Demo](./01_hello/)
 2. [Exercise 2: QR code](./02_qrcode/)
+3. [Exercise 3: Video Blur](./03_blur/)

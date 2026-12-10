@@ -1,6 +1,6 @@
 compile: hello.c 
 	emcc hello.c -o hello.js \
-		-sEXPORTED_FUNCTIONS=_title,_calculate \
+		-sEXPORTED_FUNCTIONS=_title,_add \
 		-sEXPORTED_RUNTIME_METHODS=ccall,cwrap 
 
 clean:
